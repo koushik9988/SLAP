@@ -1,3 +1,4 @@
+
 #ifndef _LINEAR_ALGEBRA_
 #define _LINEAR_ALGEBRA_
 
@@ -7,13 +8,18 @@
 #include <cmath>
 #include <iomanip> 
 #include <iterator>
-#include <thread>
+//#include <thread>
 #include <vector>
+#include <omp.h>
 #include "function.h"
 #include "solvers.h"
+//
 
 template <typename T>
 class vec;
+
+template <typename T>
+struct SparseMatrix;
 
 
 /**
@@ -47,16 +53,12 @@ public:
      * @return Reference to the assigned matrix.
      */
     Matrix& operator=(Matrix<T> &other);
-
-    Matrix& operator=(const T &value);
-
     /**
      * @brief Addition operator for Matrix.
      * @param other The matrix to add.
      * @return A new matrix which is the sum of the current matrix and the other matrix.
      */
     Matrix<T> operator+(const Matrix<T> &other) const;
-    Matrix<T>& operator+=(const Matrix<T> &other);
     /**
      * @brief Subtraction operator for Matrix.
      * @param other The matrix to subtract.
@@ -69,13 +71,15 @@ public:
      * @return A new matrix which is the product of the current matrix and the other matrix.
      */
     Matrix<T> operator*(const Matrix<T> &other)const;
-    Matrix<T> &operator/=(double scalar);
-    Matrix<T> operator*(double scalar);
     /**
      * @brief Multiplication operator for Matrix and vector.
      * @param v The vector to multiply.
      * @return A new vector which is the product of the current matrix and the vector.
      */
+
+    Matrix<T>& operator/=(double scalar);
+    Matrix<T> operator/(double scalar) const;
+
     vec<T> operator*(const vec<T> &v)const;
     /**
      * @brief Method to input elements into the matrix.
@@ -111,9 +115,15 @@ public:
     
     template <typename U> // Changed from T to U
     friend vec<U> cg(Matrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
+
+    template<typename U>
+    friend vec<U> cg_sparse(SparseMatrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
     
     template <typename U> // Changed from T to U
     friend vec<U> pcg(Matrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
+
+    template <typename U>
+    friend SparseMatrix<U> DenseToSparse(Matrix<U> &M);
 
     template<typename U>
     friend vec<U> gausselimination(Matrix<U> &A,vec<U> &b);
@@ -123,6 +133,9 @@ public:
     
     template <typename U> // Changed from T to U
     friend vec<U> flatten(Matrix<U> M);
+
+    template <typename U>
+    friend bool IsUppperTriangular(Matrix<U> &A);
 
 private:
     /// number of rows
@@ -163,7 +176,7 @@ public:
     double norm();
     int getSize();
     void clear();
-    void Scatter(double lc , double spwt);
+    //void Scatter(double lc , double spwt);
     ~vec();
     
 
@@ -179,6 +192,9 @@ public:
     
     template <typename U> // Changed from T to U
     friend vec<U> cg(Matrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
+
+    template<typename U>
+    friend vec<U> cg_sparse(SparseMatrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance); 
     
     template <typename U> // Changed from T to U
     friend vec<U> pcg(Matrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
@@ -192,18 +208,32 @@ public:
     template<typename U>
     friend vec<U> gausselimination(Matrix<U> &A, vec<U> &b);
 
+    template <typename U>
+    friend vec<U> spMVmul(SparseMatrix<T> &SM, vec<T> &x);
+
+
+
+    // Iterator support for range-based for loops
+    // arr1 is pointer to first element of the vector by default
+    // so we use T* (because using T means  T* to T conversion)
+    T* begin() { return arr1; }
+    T* end()   { return arr1 + size; }
+
+    const T* begin() const { return arr1; }
+    const T* end()   const { return arr1 + size; }
+
 private:
     int size;
     T *arr1;
 };
 
 
-/*-----------------------------Declaration of Methods---------------------------------------*/
-/*
-the compiler needs to see template declaration and defination together, ifnot it throws linking error 
-so it is best advised to use single header or implrmnation file declaration when using template.
-will look into separte declartion in future, Now this library is header only
-*/
+//-----------------------------Declaration of Methods---------------------------------------
+//
+//the compiler needs to see template declaration and defination together, ifnot it throws linking error 
+//so it is best advised to use single header or implrmnation file declaration when using template.
+//will look into separte declartion in future, Now this library is header only
+//
 
 template <typename T>
 Matrix<T>::Matrix(int row, int col) : row(row), col(col)
@@ -248,6 +278,7 @@ Matrix<T> &Matrix<T>::operator=(Matrix<T> &other)
         throw std::invalid_argument("Matrix dimensions do not match");
     }
 
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int i = 0; i < row; ++i)
     {
         for (int j = 0; j < col; ++j)
@@ -258,24 +289,6 @@ Matrix<T> &Matrix<T>::operator=(Matrix<T> &other)
     return *this;
 }
 
-
-///
-
-template <typename T>
-Matrix<T> &Matrix<T>::operator=(const T &value)
-{
-    for (int i = 0; i < row; ++i)
-    {
-        for (int j = 0; j < col; ++j)
-        {
-            arr2[i][j] = value;
-        }
-    }
-    return *this;
-}
-
-///
-
 template <typename T>
 Matrix<T> Matrix<T>::operator+(const Matrix<T> &other)const
 {
@@ -284,6 +297,8 @@ Matrix<T> Matrix<T>::operator+(const Matrix<T> &other)const
         throw std::invalid_argument("Matrices must have the same dimensions for addition");
     }
     Matrix result(row, col);
+
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int i = 0; i < row; ++i)
     {
         for (int j = 0; j < col; ++j)
@@ -294,25 +309,6 @@ Matrix<T> Matrix<T>::operator+(const Matrix<T> &other)const
     return result;
 }
 
-
-template <typename T>
-Matrix<T>& Matrix<T>::operator+=(const Matrix<T> &other)
-{
-    if (row != other.row || col != other.col)
-    {
-        throw std::invalid_argument("Matrices must have the same dimensions for addition");
-    }
-    for (int i = 0; i < row; ++i)
-    {
-        for (int j = 0; j < col; ++j)
-        {
-            arr2[i][j] += other.arr2[i][j];
-        }
-    }
-    return *this;
-}
-
-
 template <typename T>
 Matrix<T> Matrix<T>::operator-(const Matrix<T> &other)const
 {
@@ -321,6 +317,8 @@ Matrix<T> Matrix<T>::operator-(const Matrix<T> &other)const
         throw std::invalid_argument("Matrices must have the same dimensions for subtraction");
     }
     Matrix result(row, col);
+
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int i = 0; i < row; ++i)
     {
         for (int j = 0; j < col; ++j)
@@ -331,6 +329,7 @@ Matrix<T> Matrix<T>::operator-(const Matrix<T> &other)const
     return result;
 }
 
+// MATRIX * MATRIX MULTIPLICATION (THREAD-SAFE)
 template <typename T>
 Matrix<T> Matrix<T>::operator*(const Matrix<T> &other)const
 {
@@ -338,25 +337,38 @@ Matrix<T> Matrix<T>::operator*(const Matrix<T> &other)const
     {
         throw std::invalid_argument("Matrix multiplication is not possible");
     }
+    
     Matrix result(row, other.col);
+    
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int i = 0; i < row; ++i)
     {
         for (int j = 0; j < other.col; ++j)
         {
-            result.arr2[i][j] = 0;
+            T temp = 0; //Thread-local: each thread gets own copy
+            
+            // Accumulate into local variable (no contention)
             for (int k = 0; k < col; ++k)
             {
-                result.arr2[i][j] += arr2[i][k] * other.arr2[k][j];
+                temp += arr2[i][k] * other.arr2[k][j];
             }
+            
+            // Single safe write to unique location
+            result.arr2[i][j] = temp;  // Each (i,j) computed by one thread
         }
     }
+    
     return result;
 }
 
-//
+
 template <typename T>
-Matrix<T> &Matrix<T>::operator/=(double scalar)
+Matrix<T>& Matrix<T>::operator/=(double scalar)
 {
+    if (std::abs(scalar) < 1e-15)
+        throw std::invalid_argument("Division by zero in Matrix::operator/=");
+
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int i = 0; i < row; ++i)
     {
         for (int j = 0; j < col; ++j)
@@ -364,26 +376,33 @@ Matrix<T> &Matrix<T>::operator/=(double scalar)
             arr2[i][j] /= scalar;
         }
     }
+
     return *this;
 }
-//
-template <typename T>
-Matrix<T> Matrix<T>::operator*(double scalar)
-{
 
-    Matrix result(row,col);
-    for (int i = 0; i < row; i++)
+//doesnot change the operand
+template <typename T>
+Matrix<T> Matrix<T>::operator/(double scalar) const
+{
+    if (std::abs(scalar) < 1e-15)
+        throw std::invalid_argument("Division by zero in Matrix::operator/");
+
+    Matrix<T> result(row, col);
+
+    #pragma omp parallel for collapse(2) schedule(static)
+    for (int i = 0; i < row; ++i)
     {
-        for (int j = 0; j < col; j++)
+        for (int j = 0; j < col; ++j)
         {
-            result.arr2[i][j] = arr2[i][j] * scalar;
+            result.arr2[i][j] = arr2[i][j] / scalar;
         }
     }
+
     return result;
 }
 
-//
 
+// MATRIX * VECTOR MULTIPLICATION (SAFE)
 template <typename T>
 vec<T> Matrix<T>::operator*(const vec<T> &v)const
 {
@@ -394,38 +413,20 @@ vec<T> Matrix<T>::operator*(const vec<T> &v)const
 
     vec<T> result(row);
 
-    auto thread_task = [&](int start, int end)
+    // thread-local accumulation + unique writes per thread
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < row; ++i)
     {
-        for (int i = start; i < end; ++i)
+        T sum = 0;  //Thread-local: each thread gets own copy
+        
+        // Accumulate into local variable (no contention)
+        for (int j = 0; j < col; ++j)
         {
-            T sum = 0;
-            for (int j = 0; j < col; ++j)
-            {
-                sum += arr2[i][j] * v.arr1[j];
-            }
-            result.arr1[i] = sum;
+            sum += arr2[i][j] * v.arr1[j];
         }
-    };
-
-    int num_threads = std::thread::hardware_concurrency();
-    if (num_threads <= 0)
-    {
-        num_threads = 1;
-    }
-
-    int rows_per_thread = row / num_threads;
-    std::vector<std::thread> threads;
-
-    for (int i = 0; i < num_threads - 1; ++i)
-    {
-        threads.emplace_back(thread_task, i * rows_per_thread, (i + 1) * rows_per_thread);
-    }
-
-    thread_task((num_threads - 1) * rows_per_thread, row);
-
-    for (auto &thread : threads)
-    {
-        thread.join();
+        
+        // Single safe write to unique location
+        result.arr1[i] = sum;  //Each thread writes different row
     }
 
     return result;
@@ -459,6 +460,24 @@ void Matrix<T>::display()
     std::cout << "-------------------------------------------" << std::endl;
 }
 
+
+template <typename T>
+void Matrix<T>::display(std::string name)
+{
+    std::cout << std::fixed << std::setprecision(2);
+    std::cout << "displaying matrix :"<<name<< std::endl;
+    for (int i = 0; i < row; i++)
+    {
+        for (int j = 0; j < col; j++)
+        {
+            std::cout << arr2[i][j] << "\t";
+        }
+        std::cout << std::endl;
+    }
+    std::cout << "-------------------------------------------" << std::endl;
+}
+
+
 template <typename T>
 Matrix<T>::~Matrix()
 {
@@ -470,12 +489,12 @@ Matrix<T>::~Matrix()
 }
 
 template <typename T>
-T& Matrix<T>::operator()(int n, int m)
+inline T& Matrix<T>::operator()(int n, int m)
 {
-    if (n < 0 || n >= row || m < 0 || m >= col)
-    {
-        throw std::out_of_range("Matrix subscript out of bounds");
-    }
+    //if (n < 0 || n >= row || m < 0 || m >= col)
+    //{
+    //   throw std::out_of_range("Matrix subscript out of bounds");
+    //}
     return arr2[n][m];
 }
 
@@ -510,40 +529,28 @@ Matrix<T>& Matrix<T>::operator=(Matrix&& other) noexcept
 }
 
 
-template <typename T>
-void Matrix<T>::display(std::string name)
-{
-    std::cout << std::fixed << std::setprecision(2);
-    std::cout << "displaying matrix :"<<name<< std::endl;
-    for (int i = 0; i < row; i++)
-    {
-        for (int j = 0; j < col; j++)
-        {
-            std::cout << arr2[i][j] << "\t";
-        }
-        std::cout << std::endl;
-    }
-    std::cout << "-------------------------------------------" << std::endl;
-}
 
 
-// ------------------------ Vector ------------------------
+
+
+// ------------------------ VECTOR CLASS ------------------------
 /*
 Declaration of methods of vector class
 */
 template <typename T>
 vec<T>::vec(int size) : size(size)
 {
-    arr1 = new double[size];
+    arr1 = new T[size];
     for( int i =0 ; i < size ; i++)
     {
-        arr1[i] = 0;
+        //arr1[i] = 0;
+        arr1[i] = T();
     }
 }
 
 //dafault constructor
 template <typename T>
-vec<T>::vec() : arr1(nullptr), size(0) {}
+vec<T>::vec() : size(0),arr1(nullptr) {}
 
 
 //copy constructor
@@ -583,7 +590,9 @@ vec<T>& vec<T>::operator=(const T &value)
 }
 
 //*********
-
+//------------------------------VECTOR ADDITION STARTS----------------------------
+//  Both the function do is addition
+//  1st one create new vector without changing the operand
 template <typename T>
 vec<T> vec<T>::operator+( const vec<T> &other)const 
 {
@@ -593,6 +602,7 @@ vec<T> vec<T>::operator+( const vec<T> &other)const
     }
 
     vec result(size);
+    #pragma omp parallel for schedule(static)
     for (int i = 0; i < size; i++)
     {
         result.arr1[i] = arr1[i] + other.arr1[i];
@@ -600,11 +610,11 @@ vec<T> vec<T>::operator+( const vec<T> &other)const
     return result;
 }
 
-//%%%%%%%%%%%%%%%%%%%%
-/*increments values by data from another field*/
+//  this one changes the operand shoud be fast as it doesnot create new vector
 template <typename T>
 vec<T> &vec<T>::operator += (const vec<T> &other)
 {
+    #pragma omp parallel for schedule(static)
     for(int i = 0;i < size; i++)
     {
         arr1[i] += other.arr1[i];
@@ -612,7 +622,7 @@ vec<T> &vec<T>::operator += (const vec<T> &other)
 					
 	return (*this);
 }
-//%%%%%%%%%%%%%%%%%%%%%
+////----------------------------------------------------------
 
 template <typename T>
 vec<T> vec<T>::operator-(const  vec<T> &other)const 
@@ -623,6 +633,7 @@ vec<T> vec<T>::operator-(const  vec<T> &other)const
     }
 
     vec result(size);
+    
     for (int i = 0; i < size; i++)
     {
         result.arr1[i] = arr1[i] - other.arr1[i];
@@ -657,9 +668,11 @@ vec<T> vec<T>::operator*(double scalar)
     return result;
 }
 
+//----------------VECTOR DIVISON BY SCALER-------------------------
 template <typename T>
 vec<T> &vec<T>::operator/=(double scalar)
 {
+    #pragma omp parallel for schedule(static)
     for (int i = 0; i < size; ++i)
     {
         arr1[i] /= scalar;
@@ -671,13 +684,14 @@ template <typename T>
 vec<T> vec<T>::operator/(double scalar) const
 {
     vec<T> result(size);
+    #pragma omp parallel for schedule(static)
     for (int i = 0; i < size; i++)
     {
         result.arr1[i] = arr1[i] / scalar;
     }
     return result;
 }
-
+//----------------------------------------------------------------------
 
 template <typename T>
 void vec<T>::display()
@@ -685,6 +699,24 @@ void vec<T>::display()
     std::cout << std::fixed << std::setprecision(2);
     std::cout << "-------------Vector display----------------" << std::endl;
     for (int i = 0; i < size; i++)
+    {
+        std::cout << arr1[i] << "\t";
+    }
+    std::cout << std::endl;
+    std::cout << "-------------------------------------------" << std::endl;
+}
+
+
+
+template <typename T>
+void vec<T>::display(std::string name)
+{
+    std::cout << std::fixed << std::setprecision(2);
+ 
+    std::cout<<"displaying vector :"<<name<<std::endl;
+ 
+    for (int i = 0; i < size; i++)
+
     {
         std::cout << arr1[i] << "\t";
     }
@@ -755,31 +787,20 @@ void vec<T>::clear()
     (*this) = 0;
 }
 
-template <typename T>
-void vec<T>::Scatter(double lc , double value)
-{
-    int i = (int)lc;
-    double di = lc-i;
-    arr1[i] += value*(1-di);
-    arr1[i+1] += value*(di);
-}
 
+//type defined
+using Matrixd = Matrix<double>;
+using Matrixf = Matrix<float>;
+using Matrixi = Matrix<int>;
 
+using vecd = vec<double>;
+using vecf = vec<float>;
+using veci = vec<int>;
+using vec2d = vec<vec<double>>;
+using vec2f = vec<vec<float>>;
+using vec2i = vec<vec<int>>;
 
-template <typename T>
-void vec<T>::display(std::string name)
-{
-    std::cout << std::fixed << std::setprecision(2);
- 
-    std::cout<<"displaying vector :"<<name<<std::endl;
- 
-    for (int i = 0; i < size; i++)
-
-    {
-        std::cout << arr1[i] << "\t";
-    }
-    std::cout << std::endl;
-    std::cout << "-------------------------------------------" << std::endl;
-}
+#include "sparse.h"
 
 #endif
+

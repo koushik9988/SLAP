@@ -1,7 +1,7 @@
 #include <iostream>
 #include <fstream>
 #include <cmath>
-#include "include/slap.h"
+#include "slap.h"
 
 int main()
 {
@@ -55,23 +55,17 @@ int main()
 
     x = cg(A, x, rho, 10000, 1e-4);
     vec<double> x_pcg = pcg(A, x, rho, 10000, 1e-4);
-    vec<double> x_ge = gausselimination(A,rho);
+    vec<double> x_gr = gmres(A,x,rho);
 
     // Convert the solution vector back to a 2D array
     Matrix xarr = unflatten(x);
-    Matrix gem = unflatten(x_ge);
+    Matrix gmr = unflatten(x_gr);
     Matrix m_pcg = unflatten(x_pcg);
 
     xarr.display("cg_sol");
     m_pcg.display("pcg_sol");
-    gem.display("gauss_elim_sol");
+    gmr.display("gmres");
 
 
     return 0;
 }
-
-
-
-    
-
- 

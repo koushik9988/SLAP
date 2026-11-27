@@ -44,6 +44,9 @@ Matrix<T> unflatten(vec<T> v, int row, int col);
 template <typename T>
 Matrix<T> unflatten(vec<T> v);
 
+template <typename T>
+bool IsUppperTriangular(Matrix<T> &A);
+
 
 
 // Slice a vector
@@ -209,5 +212,25 @@ Matrix<T> unflatten(vec<T> v)
     }
     return M;
 }
+
+
+template <typename T>
+bool IsUppperTriangular(Matrix<T> &A)
+{
+    for(int i = 0; i < A.row; ++i)
+    {
+        for(int j = 0; j < A.col; ++j)
+        {
+            if(i>j)//element below diagonal have row inex greater than column index
+            {
+                if(std::abs(A(i,j)) > 1e-10)  // tolerance for floating point
+                    return false;
+            }
+        }
+    }
+    return true;
+}
+
+
 
 #endif // _FUNCTION_
