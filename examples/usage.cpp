@@ -1,7 +1,7 @@
 /*
 Example code to solve some Linear system(symmetric)
 */
-#include "include/slap.h"
+#include "slap.h"
 
 #define n 5
 
