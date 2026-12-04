@@ -3,7 +3,7 @@
 A small, header-only C++ library for dense and sparse linear algebra, along with a handful of linear solvers. I wrote it to understand how solvers such as CG, PCG, and GMRES actually work, and later used it in my PIC code, ehPIC\_mcc. It is not intended to outperform Eigen or LAPACK. Rather, it is a small, readable library that grew out of a need I encountered while developing our PIC code.
 
 ```
-#include "slap.h"   // this is the only include you need
+#include "slap.h"   // this is the only header to be included
 ```
 
 ## Layout
@@ -58,7 +58,7 @@ vecd c = b * 3.0;    // scale (note: vec * scalar, not scalar * vec)
 vecd s = b + c;      // also -, +=, /, /=
 
 Matrixd A(3, 3);     // zero-initialised
-A(0, 0) = 4.0;       // NOT bounds-checked, be careful
+A(0, 0) = 4.0;       // NOT bounds-checked
 vecd y = A * b;      // mat-vec
 Matrixd C = A * A;   // mat-mat
 A.display();         // prints it
