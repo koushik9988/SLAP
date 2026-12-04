@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.gif" width="600" alt="SLAP logo: the letters S L A P as hot plates, heat diffusing outwards">
+  <img src="docs/logo.gif" width="1000">
 </p>
 
 
