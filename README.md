@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="docs/logo.gif" width="400" alt="SLAP logo: the letters S L A P as hot plates, heat diffusing outwards">
+</p>
+
+
 # SLAP - Simple Linear Algebra Programme
 
 A small, header-only C++ library for dense and sparse linear algebra, along with a handful of linear solvers. I wrote it to understand how solvers such as CG, PCG, and GMRES actually work, and later used it in my PIC code, ehPIC\_mcc. It is not intended to outperform Eigen or LAPACK. Rather, it is a small, readable library that grew out of a need I encountered while developing our PIC code.
