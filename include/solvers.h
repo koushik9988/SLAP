@@ -1,3 +1,13 @@
+/**
+ * @file    solvers.h
+ * @brief   This includes all the solvers for the linear system such as cg,pcg and gmres.
+ * @author  Kaushik Kalita, Research scholars , CPP-IPR
+ * @date    2024-05-24 
+ *
+ * Part of SLAP - Simple Linear Algebra Programme.
+ * See LICENSE for terms of use.
+ */
+
 #pragma once
 
 #include <vector>
