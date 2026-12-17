@@ -11,6 +11,8 @@
 #include <cmath>
 #include "slap.h"
 
+using namespace slap;
+
 int main()
 {
     int nx = 1000;

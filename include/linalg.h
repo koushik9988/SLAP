@@ -1,6 +1,4 @@
-
-#ifndef _LINEAR_ALGEBRA_
-#define _LINEAR_ALGEBRA_
+#pragma once
 
 #include <iostream>
 #include <stdexcept>
@@ -11,9 +9,15 @@
 //#include <thread>
 #include <vector>
 #include <omp.h>
-#include "function.h"
-#include "solvers.h"
+//#include "function.h"
+//#include "solvers.h"
+//#include "sparse.h"
 //
+
+
+namespace slap  
+{
+
 
 template <typename T>
 class vec;
@@ -800,7 +804,8 @@ using vec2d = vec<vec<double>>;
 using vec2f = vec<vec<float>>;
 using vec2i = vec<vec<int>>;
 
-#include "sparse.h"
 
-#endif
+
+}
+
 

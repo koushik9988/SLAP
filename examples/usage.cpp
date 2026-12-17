@@ -3,6 +3,8 @@ Example code to solve some Linear system(symmetric)
 */
 #include "slap.h"
 
+using namespace slap;
+
 #define n 5
 
 int main()

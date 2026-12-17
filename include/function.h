@@ -1,11 +1,14 @@
-#ifndef _FUNCTION_
-#define _FUNCTION_
+#pragma once
 
 #include <iostream>
 #include <stdexcept>
 #include <cmath>
 #include "linalg.h"
 
+
+namespace slap
+
+{
 /**
  * @brief Template class for a vector.
  */
@@ -231,6 +234,4 @@ bool IsUppperTriangular(Matrix<T> &A)
     return true;
 }
 
-
-
-#endif // _FUNCTION_
+}

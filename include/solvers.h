@@ -1,11 +1,15 @@
-#ifndef _SOLVERS_
-#define _SOLVERS_
+#pragma once
 
 #include <vector>
 #include <stdexcept>
 #include "linalg.h"
 #include "function.h"
-//#include "sparse.h"
+#include "sparse.h"
+
+namespace slap
+{
+    
+
 
 template<typename T>
 class Matrix;
@@ -625,7 +629,4 @@ vec<T> gmres_sparse(SparseMatrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration,
     return x;
 }
 
-
-
-
-#endif // _SOLVERS_
+}

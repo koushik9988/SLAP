@@ -1,11 +1,14 @@
 /*
 Simple CSR storage for Sparse matrix routine with Sparse matrix and vector multiplication
 */
-
-#ifndef _SPARSE_MATRIX_SYSTEM_
-#define _SPARSE_MATRIX_SYSTEM_
+#pragma once
 
 #include "linalg.h"
+
+namespace slap
+{
+
+
 
 /*
 Let us consider an sparse system exmaple 
@@ -230,5 +233,5 @@ using SparseMatrixd = SparseMatrix<double>;
 using SparseMatrixf = SparseMatrix<float>;
 using SparseMatrixi = SparseMatrix<int>;
 
-#endif
+}
 
