@@ -1,6 +1,13 @@
-/*
-Simple CSR storage for Sparse matrix routine with Sparse matrix and vector multiplication
-*/
+/**
+ * @file    sparse.h
+ * @brief   Simple CSR storage for Sparse matrix routine with Sparse matrix and vector multiplication.
+ * @author  Kaushik
+ * @date    2024-05-24 
+ *
+ * Part of SLAP - Simple Linear Algebra Programme.
+ * See LICENSE for terms of use.
+ */
+
 #pragma once
 
 #include "linalg.h"
