@@ -1,7 +1,7 @@
 /**
  * @file    function.h
  * @brief   helper function to manupulate matrixes and vectors and some checks
- * @author  Kaushik
+ * @author  Kaushik Kalita, Research Scholar, CPP-IPR
  * @date    2024-05-24 
  *
  * Part of SLAP - Simple Linear Algebra Programme.
