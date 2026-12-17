@@ -59,13 +59,13 @@ public:
      * @brief Copy constructor for Matrix class.
      * @param other The matrix to copy from.
      */
-    Matrix(Matrix<T> &other);
+    Matrix(const Matrix<T> &other);
     /**
      * @brief Assignment operator for Matrix.
      * @param other The matrix to assign from.
      * @return Reference to the assigned matrix.
      */
-    Matrix& operator=(Matrix<T> &other);
+    Matrix& operator=(const Matrix<T> &other);
     /**
      * @brief Addition operator for Matrix.
      * @param other The matrix to add.
@@ -145,7 +145,7 @@ public:
     friend bool symmetrycheck(Matrix<U> &A);
     
     template <typename U> // Changed from T to U
-    friend vec<U> flatten(Matrix<U> M);
+    friend vec<U> flatten(const Matrix<U> M);
 
     template <typename U>
     friend bool IsUppperTriangular(Matrix<U> &A);
@@ -155,7 +155,8 @@ private:
     int row;
     /// number of column
     int col;
-    T **arr2;
+    //contiguous memory (1D buffer)
+    T *data;
 };
 
 
@@ -216,7 +217,7 @@ public:
     friend Matrix<U> unflatten(vec<U> v, int row, int col);
     
     template <typename U> // Changed from T to U
-    friend Matrix<U> unflatten(vec<U> v);
+    friend Matrix<U> unflatten(const vec<U> v);
 
     template<typename U>
     friend vec<U> gausselimination(Matrix<U> &A, vec<U> &b);
@@ -235,7 +236,7 @@ public:
     const T* begin() const { return arr1; }
     const T* end()   const { return arr1 + size; }
 
-private:
+    private:
     int size;
     T *arr1;
 };
@@ -251,54 +252,43 @@ private:
 template <typename T>
 Matrix<T>::Matrix(int row, int col) : row(row), col(col)
 {
-    arr2 = new T*[row];
-    for (int i = 0; i < row; ++i)
-    {
-        arr2[i] = new T[col];
-        for (int j = 0; j < col; ++j)
-        {
-            arr2[i][j] = 0.0;
-        }
-    }
+    data = new T[row * col]();
 }
 
 
 // Default constructor that takes no argument
 template <typename T>
-Matrix<T>::Matrix() : row(0), col(0), arr2(nullptr) {}
+Matrix<T>::Matrix() : row(0), col(0), data(nullptr) {}
+
 
 template <typename T>
-Matrix<T>::Matrix(Matrix<T> &other) : row(other.row), col(other.col)
+Matrix<T>::Matrix(const Matrix<T> &other) : row(other.row), col(other.col)
 {
-    arr2 = new T*[row];
-    for (int i = 0; i < row; ++i)
-    {
-        arr2[i] = new T[col];
-        std::copy(other.arr2[i], other.arr2[i] + col, arr2[i]);
-    }
+    int total  = row * col;
+    data = new T[total];
+    std::copy(other.data, other.data + total, data);
 }
 
 template <typename T>
-Matrix<T> &Matrix<T>::operator=(Matrix<T> &other)
+Matrix<T> &Matrix<T>::operator=(const Matrix<T> &other)
 {
     if (this == &other)
     {
         return *this;
     }
 
+    int total = other.row * other.col;
+
     if (row != other.row || col != other.col)
     {
-        throw std::invalid_argument("Matrix dimensions do not match");
+        delete[] data;
+        row  = other.row;
+        col  = other.col;
+        data = new T[total];
     }
 
-    #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 0; i < row; ++i)
-    {
-        for (int j = 0; j < col; ++j)
-        {
-            arr2[i][j] = other.arr2[i][j];
-        }
-    }
+    std::copy(other.data, other.data + total, data);
+
     return *this;
 }
 
@@ -310,14 +300,12 @@ Matrix<T> Matrix<T>::operator+(const Matrix<T> &other)const
         throw std::invalid_argument("Matrices must have the same dimensions for addition");
     }
     Matrix result(row, col);
+    int total = row * col;
 
-    #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 0; i < row; ++i)
+    #pragma omp parallel for schedule(static) if(total > 50000)
+    for (int i = 0; i < total; ++i)
     {
-        for (int j = 0; j < col; ++j)
-        {
-            result.arr2[i][j] = arr2[i][j] + other.arr2[i][j];
-        }
+        result.data[i] = data[i] + other.data[i];
     }
     return result;
 }
@@ -330,14 +318,13 @@ Matrix<T> Matrix<T>::operator-(const Matrix<T> &other)const
         throw std::invalid_argument("Matrices must have the same dimensions for subtraction");
     }
     Matrix result(row, col);
+    int total = row * col;
 
-    #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 0; i < row; ++i)
+    #pragma omp parallel for schedule(static) if (total >50000)
+    for (int i = 0; i < total; ++i)
     {
-        for (int j = 0; j < col; ++j)
-        {
-            result.arr2[i][j] = arr2[i][j] - other.arr2[i][j];
-        }
+        
+        result.data[i] = data[i] - other.data[i];
     }
     return result;
 }
@@ -353,21 +340,16 @@ Matrix<T> Matrix<T>::operator*(const Matrix<T> &other)const
     
     Matrix result(row, other.col);
     
-    #pragma omp parallel for collapse(2) schedule(static)
+    #pragma omp parallel for schedule(static) if (row*col > 10000)
     for (int i = 0; i < row; ++i)
     {
-        for (int j = 0; j < other.col; ++j)
+        for (int k = 0; k < col; ++k)
         {
-            T temp = 0; //Thread-local: each thread gets own copy
-            
-            // Accumulate into local variable (no contention)
-            for (int k = 0; k < col; ++k)
+            T aik = data[i*col + k];
+            for( int j = 0; j < other.col; j++)
             {
-                temp += arr2[i][k] * other.arr2[k][j];
+                result.data[i * other.col + j] += aik * other.data[k * other.col + j];
             }
-            
-            // Single safe write to unique location
-            result.arr2[i][j] = temp;  // Each (i,j) computed by one thread
         }
     }
     
@@ -379,15 +361,15 @@ template <typename T>
 Matrix<T>& Matrix<T>::operator/=(double scalar)
 {
     if (std::abs(scalar) < 1e-15)
-        throw std::invalid_argument("Division by zero in Matrix::operator/=");
-
-    #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 0; i < row; ++i)
     {
-        for (int j = 0; j < col; ++j)
-        {
-            arr2[i][j] /= scalar;
-        }
+        throw std::invalid_argument("Division by zero in Matrix::operator/=");
+    }
+
+    int total = row * col;
+    #pragma omp parallel for schedule(static) if (total > 50000)
+    for (int i = 0; i < total; ++i)
+    {
+        data[i] /= scalar;
     }
 
     return *this;
@@ -398,17 +380,20 @@ template <typename T>
 Matrix<T> Matrix<T>::operator/(double scalar) const
 {
     if (std::abs(scalar) < 1e-15)
+    {
         throw std::invalid_argument("Division by zero in Matrix::operator/");
+    }
 
     Matrix<T> result(row, col);
 
-    #pragma omp parallel for collapse(2) schedule(static)
-    for (int i = 0; i < row; ++i)
+    int total = row * col;
+
+    #pragma omp parallel for schedule(static) if(total > 50000)
+    for (int i = 0; i < total; ++i)
     {
-        for (int j = 0; j < col; ++j)
-        {
-            result.arr2[i][j] = arr2[i][j] / scalar;
-        }
+        
+        result.data[i] = data[i] / scalar;
+        
     }
 
     return result;
@@ -427,15 +412,16 @@ vec<T> Matrix<T>::operator*(const vec<T> &v)const
     vec<T> result(row);
 
     // thread-local accumulation + unique writes per thread
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(row * col > 10000)
     for (int i = 0; i < row; ++i)
     {
         T sum = 0;  //Thread-local: each thread gets own copy
+        int row_offset = i*col;
         
         // Accumulate into local variable (no contention)
         for (int j = 0; j < col; ++j)
         {
-            sum += arr2[i][j] * v.arr1[j];
+            sum += data[row_offset + j] * v.arr1[j];
         }
         
         // Single safe write to unique location
@@ -448,12 +434,10 @@ vec<T> Matrix<T>::operator*(const vec<T> &v)const
 template <typename T>
 void Matrix<T>::input()
 {
-    for (int i = 0; i < row; ++i)
+    int total = row * col;
+    for (int i = 0; i < total; ++i)
     {
-        for (int j = 0; j < col; ++j)
-        {
-            std::cin >> arr2[i][j];
-        }
+        std::cin >> data[i];
     }
 }
 
@@ -466,7 +450,7 @@ void Matrix<T>::display()
     {
         for (int j = 0; j < col; j++)
         {
-            std::cout << arr2[i][j] << "\t";
+            std::cout << data[i * col + j] << "\t";
         }
         std::cout << std::endl;
     }
@@ -483,7 +467,7 @@ void Matrix<T>::display(std::string name)
     {
         for (int j = 0; j < col; j++)
         {
-            std::cout << arr2[i][j] << "\t";
+            std::cout << data[i * col + j] << "\t";
         }
         std::cout << std::endl;
     }
@@ -494,11 +478,7 @@ void Matrix<T>::display(std::string name)
 template <typename T>
 Matrix<T>::~Matrix()
 {
-    for (int i = 0; i < row; ++i)
-    {
-        delete[] arr2[i];
-    }
-    delete[] arr2;
+    delete[] data;
 }
 
 template <typename T>
@@ -508,13 +488,13 @@ inline T& Matrix<T>::operator()(int n, int m)
     //{
     //   throw std::out_of_range("Matrix subscript out of bounds");
     //}
-    return arr2[n][m];
+    return data[n * col + m];
 }
 
 template <typename T>
-Matrix<T>::Matrix(Matrix&& other) noexcept : row(other.row), col(other.col), arr2(other.arr2)
+Matrix<T>::Matrix(Matrix&& other) noexcept : row(other.row), col(other.col), data(other.data)
 {
-    other.arr2 = nullptr;
+    other.data = nullptr;
     other.row = 0;
     other.col = 0;
 }
@@ -524,26 +504,18 @@ Matrix<T>& Matrix<T>::operator=(Matrix&& other) noexcept
 {
     if (this != &other)
     {
-        for (int i = 0; i < row; ++i)
-        {
-            delete[] arr2[i];
-        }
-        delete[] arr2;
+        delete[] data;
 
         row = other.row;
         col = other.col;
-        arr2 = other.arr2;
+        data = other.data;
 
-        other.arr2 = nullptr;
+        other.data = nullptr;
         other.row = 0;
         other.col = 0;
     }
     return *this;
 }
-
-
-
-
 
 
 // ------------------------ VECTOR CLASS ------------------------

@@ -169,24 +169,17 @@ bool symmetrycheck(Matrix<T> &A)
 
 // Flatten a matrix to a vector
 template <typename T>
-vec<T> flatten(Matrix<T> M)
+vec<T> flatten(const Matrix<T> M)
 {
-    int row = M.row;
-    int col = M.col;
-    vec<T> v(row * col);
-    for (int i = 0; i < row; ++i)
-    {
-        for (int j = 0; j < col; ++j)
-        {
-            v(i * col + j) = M(i, j);
-        }
-    }
+    int total = M.row * M.col;
+    vec<T> v(total);
+    std::copy(M.data, M.data + total, v.begin());
     return v;
 }
 
 // Unflatten a vector to a matrix with specified rows and columns
 template <typename T>
-Matrix<T> unflatten(vec<T> v, int row, int col)
+Matrix<T> unflatten(const vec<T> v, int row, int col)
 {
     if (row * col != v.size)
     {
