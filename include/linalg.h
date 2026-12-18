@@ -107,7 +107,7 @@ public:
     T& operator()(int n, int m);
     const T& operator()(int n, int m) const;
     void display() const;
-    
+
     // 'const' is required here because string literals like "something" in v.display("something")create a
     // temporary std::string (an rvalue). C++ forbids binding a non-const
     // lvalue reference which is std::string&  to a temporary object, whereas
@@ -738,10 +738,14 @@ void vec<T>::set(double value)
 template <typename T>
 T& vec<T>::operator()(int n)
 {
+    // Check for out-of-bounds access in debug mode
+    #ifndef NDEBUG
     if (n < 0 || n >= size)
     {
         throw std::out_of_range("Vector subscript out of bounds");
     }
+    #endif
+
     return arr1[n];
 }
 
@@ -749,10 +753,14 @@ T& vec<T>::operator()(int n)
 template <typename T>
 const T& vec<T>::operator()(int n) const
 {
+    // Check for out-of-bounds access in debug mode
+    #ifndef NDEBUG
     if (n < 0 || n >= size)
     {
         throw std::out_of_range("Vector subscript out of bounds");
     }
+    #endif
+    
     return arr1[n];
 }
 

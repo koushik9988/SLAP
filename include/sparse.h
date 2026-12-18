@@ -207,7 +207,7 @@ vec<T> spMVmul(const SparseMatrix<T> &SM, const vec<T> &x)
 {
     vec<T> result(SM.row);
 
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if(SM.nnz > 100000)
     for(int i = 0; i < SM.row; i++)
     {
         // i th row conatin value having index between 
