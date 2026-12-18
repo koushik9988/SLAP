@@ -66,6 +66,8 @@ public:
      * @return Reference to the assigned matrix.
      */
     Matrix& operator=(const Matrix<T> &other);
+
+    Matrix& operator=(const T& value);
     /**
      * @brief Addition operator for Matrix.
      * @param other The matrix to add.
@@ -304,6 +306,17 @@ Matrix<T> &Matrix<T>::operator=(const Matrix<T> &other)
 
     return *this;
 }
+
+
+template <typename T>
+Matrix<T>& Matrix<T>::operator=(const T& value)
+{
+    int total = row * col;
+    std::fill(data, data + total, value);
+    return *this;
+}
+
+
 
 template <typename T>
 Matrix<T> Matrix<T>::operator+(const Matrix<T> &other)const
