@@ -195,11 +195,11 @@ public:
     void display() const;
     void display(const std::string &name) const;
     void set(double value);
-    T& operator()(int n);
+    inline T& operator()(int n);
     // Two 'const's explaination:
     // 1. Leading 'const T&': caller can only read the returned element (prevents v(0) = 5).
     // 2. Trailing 'const': promises this method won't modify the vector, allowing v(0) on a 'const vec'.
-    const T& operator()(int n) const;
+    inline const T& operator()(int n) const;
     double norm() const;
     int getSize() const;
     void clear();
@@ -736,10 +736,10 @@ void vec<T>::set(double value)
 }
 
 template <typename T>
-T& vec<T>::operator()(int n)
+inline T& vec<T>::operator()(int n)
 {
     // Check for out-of-bounds access in debug mode
-    #ifndef NDEBUG
+    #ifdef SLAP_BOUNDS_CHECK
     if (n < 0 || n >= size)
     {
         throw std::out_of_range("Vector subscript out of bounds");
@@ -751,16 +751,16 @@ T& vec<T>::operator()(int n)
 
 
 template <typename T>
-const T& vec<T>::operator()(int n) const
+inline const T& vec<T>::operator()(int n) const
 {
     // Check for out-of-bounds access in debug mode
-    #ifndef NDEBUG
+    #ifdef SLAP_BOUNDS_CHECK
     if (n < 0 || n >= size)
     {
         throw std::out_of_range("Vector subscript out of bounds");
     }
     #endif
-    
+
     return arr1[n];
 }
 

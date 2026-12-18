@@ -69,16 +69,18 @@ namespace slap
         {
             vec<T> r0 = b - A * x;
             vec<T> p0 = r0;
+            double r02 = r0 * r0;
+            double tol2 = tolerance * tolerance;
 
             for (int i = 0; i < std::min(b.getSize(), max_iteration); ++i)
             {
-                if (r0.norm() < tolerance)
+                if (r02 < tol2)
                 {
                     break;
                 }
 
                 vec<T> Ap0 = A * p0;
-                double r02 = r0 * r0;
+                //double r02 = r0 * r0;
                 double pAp = p0 * Ap0;
                 double alpha = r02 / pAp;
                 vec<T> x1 = x + p0 * alpha;
@@ -90,6 +92,7 @@ namespace slap
                 x = x1;
                 r0 = r1;
                 p0 = p1;
+                r02 = r12;
             }
         }
         else
@@ -105,16 +108,18 @@ namespace slap
     {
         vec<T> r0 = b - spMVmul(A, x);
         vec<T> p0 = r0;
+        double r02 = r0 * r0;
+        double tol2 = tolerance * tolerance;
 
         for (int i = 0; i < std::min(b.getSize(), max_iteration); ++i)
         {
-            if (r0.norm() < tolerance)
+            if (r02 < tol2)
             {
                 break;
             }
 
             vec<T> Ap0 = spMVmul(A, p0);
-            double r02 = r0 * r0;
+            //double r02 = r0 * r0;
             double pAp = p0 * Ap0;
             double alpha = r02 / pAp;
             vec<T> x1 = x + p0 * alpha;
@@ -126,11 +131,11 @@ namespace slap
             x = x1;
             r0 = r1;
             p0 = p1;
+            r02 = r12;
         }
 
         return x;
     }
-
 
     ////
     // Preconditioned Conjugate Gradient method
