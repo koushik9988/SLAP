@@ -31,13 +31,13 @@ namespace slap
 
     // Function declarations
     template<typename T>
-    vec<T> cg(Matrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration, double tolerance);
+    vec<T> cg(const Matrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration, double tolerance);
 
     template<typename T>
-    vec<T> cg_sparse(SparseMatrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration, double tolerance);
+    vec<T> cg_sparse(const SparseMatrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration, double tolerance);
 
     template<typename T>
-    vec<T> pcg(Matrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration, double tolerance);
+    vec<T> pcg(const Matrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration, double tolerance);
 
     template<typename T>
     vec<T> direct(vec<T> rho, int n);
@@ -55,15 +55,15 @@ namespace slap
     vec<T> UpperTriangularSolve(Matrix<T> &A, vec<T> &b, int size);
 
     template<typename T>
-    vec<T> gmres(Matrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration = 10000, double tolerance = 1e-6, int restart = 30);
+    vec<T> gmres(const Matrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration = 10000, double tolerance = 1e-6, int restart = 30);
 
     template<typename T>
-    vec<T> gmres_sparse(SparseMatrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration = 1000, double tolerance = 1e-6, int restart = 30);
+    vec<T> gmres_sparse(const SparseMatrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration = 1000, double tolerance = 1e-6, int restart = 30);
 
     //==========
 
     template<typename T>
-    vec<T> cg(Matrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration, double tolerance)
+    vec<T> cg(const Matrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration, double tolerance)
     {
         if(symmetrycheck(A))
         {
@@ -101,7 +101,7 @@ namespace slap
     }
     ///sparse matrix cg
     template<typename T>
-    vec<T> cg_sparse(SparseMatrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration, double tolerance)
+    vec<T> cg_sparse(const SparseMatrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration, double tolerance)
     {
         vec<T> r0 = b - spMVmul(A, x);
         vec<T> p0 = r0;
@@ -135,7 +135,7 @@ namespace slap
     ////
     // Preconditioned Conjugate Gradient method
     template<typename T>
-    vec<T> pcg(Matrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration, double tolerance)
+    vec<T> pcg(const Matrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration, double tolerance)
     {
         vec<T> r = b - A * x;
         Matrix<T> M_inv = diagonalPreconditioner(A);
@@ -354,7 +354,7 @@ namespace slap
     // iterations to control memory usage.
 
     template<typename T>
-    vec<T> gmres(Matrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration, double tolerance, int restart)
+    vec<T> gmres(const Matrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration, double tolerance, int restart)
     {
         int n = b.getSize();
         //number of krylov space basis 
@@ -522,7 +522,7 @@ namespace slap
 
 
     template<typename T>
-    vec<T> gmres_sparse(SparseMatrix<T> &A, vec<T> &x, vec<T> &b, int max_iteration, double tolerance, int restart)
+    vec<T> gmres_sparse(const SparseMatrix<T> &A, vec<T> &x, const vec<T> &b, int max_iteration, double tolerance, int restart)
     {
         int n = b.getSize();
         int m = restart;

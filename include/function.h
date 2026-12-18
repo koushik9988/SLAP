@@ -35,37 +35,37 @@ class Matrix;
 
 // Function declarations
 template <typename T>
-vec<T> slice(vec<T> &v, int start, int end);
+vec<T> slice(const vec<T> &v, int start, int end);
 
 template <typename T>
-Matrix<T> slice(Matrix<T> &M, int row_start, int row_end, int col_start, int col_end);
+Matrix<T> slice(const Matrix<T> &M, int row_start, int row_end, int col_start, int col_end);
 
 template <typename T>
-Matrix<T> diagonalPreconditioner(Matrix<T> &M);
+Matrix<T> diagonalPreconditioner(const Matrix<T> &M);
 
 template <typename T>
-Matrix<T> transpose(Matrix<T> &A);
+Matrix<T> transpose(const Matrix<T> &A);
 
 template <typename T>
-bool symmetrycheck(Matrix<T> &A);
+bool symmetrycheck(const Matrix<T> &A);
 
 template <typename T>
-vec<T> flatten(Matrix<T> M);
+vec<T> flatten(const Matrix<T> &M);
 
 template <typename T>
-Matrix<T> unflatten(vec<T> v, int row, int col);
+Matrix<T> unflatten(const vec<T> &v, int row, int col);
 
 template <typename T>
-Matrix<T> unflatten(vec<T> v);
+Matrix<T> unflatten(const vec<T> &v);
 
 template <typename T>
-bool IsUppperTriangular(Matrix<T> &A);
+bool IsUppperTriangular(const Matrix<T> &A);
 
 
 
 // Slice a vector
 template <typename T>
-vec<T> slice(vec<T> &v, int start, int end)
+vec<T> slice(const vec<T> &v, int start, int end)
 {
     if (start < 0 || start >= v.size || end > v.size || end <= start)
     {
@@ -85,7 +85,7 @@ vec<T> slice(vec<T> &v, int start, int end)
 
 // Slice a matrix
 template <typename T>
-Matrix<T> slice(Matrix<T> &M, int row_start, int row_end, int col_start, int col_end)
+Matrix<T> slice(const Matrix<T> &M, int row_start, int row_end, int col_start, int col_end)
 {
     if (row_start < 0 || row_start >= M.row || row_end > M.row || row_start >= row_end ||
         col_start < 0 || col_start >= M.col || col_end > M.col || col_start >= col_end)
@@ -111,7 +111,7 @@ Matrix<T> slice(Matrix<T> &M, int row_start, int row_end, int col_start, int col
 
 // Create a diagonal preconditioner matrix
 template <typename T>
-Matrix<T> diagonalPreconditioner(Matrix<T> &M)
+Matrix<T> diagonalPreconditioner(const Matrix<T> &M)
 {
     Matrix<T> DPC(M.row, M.col);
     for (int i = 0; i < M.row; ++i)
@@ -123,7 +123,7 @@ Matrix<T> diagonalPreconditioner(Matrix<T> &M)
 
 // Transpose a matrix
 template <typename T>
-Matrix<T> transpose(Matrix<T> &A)
+Matrix<T> transpose(const Matrix<T> &A)
 {
     Matrix<T> A_transpose(A.col, A.row);
 
@@ -140,7 +140,7 @@ Matrix<T> transpose(Matrix<T> &A)
 
 // Check if a matrix is symmetric
 template <typename T>
-bool symmetrycheck(Matrix<T> &A)
+bool symmetrycheck(const Matrix<T> &A)
 {
 
     if (A.row != A.col)
@@ -169,7 +169,7 @@ bool symmetrycheck(Matrix<T> &A)
 
 // Flatten a matrix to a vector
 template <typename T>
-vec<T> flatten(const Matrix<T> M)
+vec<T> flatten(const Matrix<T> &M)
 {
     int total = M.row * M.col;
     vec<T> v(total);
@@ -179,7 +179,7 @@ vec<T> flatten(const Matrix<T> M)
 
 // Unflatten a vector to a matrix with specified rows and columns
 template <typename T>
-Matrix<T> unflatten(const vec<T> v, int row, int col)
+Matrix<T> unflatten(const vec<T> &v, int row, int col)
 {
     if (row * col != v.size)
     {
@@ -200,7 +200,7 @@ Matrix<T> unflatten(const vec<T> v, int row, int col)
 
 // Unflatten a vector to a square matrix
 template <typename T>
-Matrix<T> unflatten(vec<T> v)
+Matrix<T> unflatten(const vec<T> &v)
 {
     int n = static_cast<int>(std::sqrt(v.size));
     if (n * n != v.size)
@@ -222,7 +222,7 @@ Matrix<T> unflatten(vec<T> v)
 
 
 template <typename T>
-bool IsUppperTriangular(Matrix<T> &A)
+bool IsUppperTriangular(const Matrix<T> &A)
 {
     for(int i = 0; i < A.row; ++i)
     {

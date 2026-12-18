@@ -105,8 +105,14 @@ public:
      * @return Reference to the element at (n, m).
      */
     T& operator()(int n, int m);
-    void display();
-    void display(std::string name);
+    const T& operator()(int n, int m) const;
+    void display() const;
+    
+    // 'const' is required here because string literals like "something" in v.display("something")create a
+    // temporary std::string (an rvalue). C++ forbids binding a non-const
+    // lvalue reference which is std::string&  to a temporary object, whereas
+    // 'const std::string&' promises read-only access and avoids copying.
+    void display(const std::string &name) const;
 
     Matrix(Matrix&& other) noexcept;
     Matrix& operator=(Matrix&& other) noexcept;
@@ -118,37 +124,37 @@ public:
 
     //-------friend function ----------------------------
     template <typename U> // Changed from T to U
-    friend Matrix<U> slice(Matrix<U> &M, int row_start, int row_end, int col_start, int col_end);
+    friend Matrix<U> slice(const Matrix<U> &M, int row_start, int row_end, int col_start, int col_end);
     
     template <typename U> // Changed from T to U
-    friend Matrix<U> diagonalPreconditioner(Matrix<U> &M);
+    friend Matrix<U> diagonalPreconditioner(const Matrix<U> &M);
     
     template <typename U> // Changed from T to U
-    friend Matrix<U> transpose(Matrix<U> &A);
+    friend Matrix<U> transpose(const Matrix<U> &A);
     
     template <typename U> // Changed from T to U
-    friend vec<U> cg(Matrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
+    friend vec<U> cg(const Matrix<U> &A, vec<U> &x, const vec<U> &b, int max_iteration, double tolerance);
 
     template<typename U>
-    friend vec<U> cg_sparse(SparseMatrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
+    friend vec<U> cg_sparse(const SparseMatrix<U> &A, vec<U> &x, const vec<U> &b, int max_iteration, double tolerance);
     
     template <typename U> // Changed from T to U
-    friend vec<U> pcg(Matrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
+    friend vec<U> pcg(const Matrix<U> &A, vec<U> &x, const vec<U> &b, int max_iteration, double tolerance);
 
     template <typename U>
-    friend SparseMatrix<U> DenseToSparse(Matrix<U> &M);
+    friend SparseMatrix<U> DenseToSparse(const Matrix<U> &M);
 
     template<typename U>
     friend vec<U> gausselimination(Matrix<U> &A,vec<U> &b);
     
     template <typename U> // Changed from T to U
-    friend bool symmetrycheck(Matrix<U> &A);
+    friend bool symmetrycheck(const Matrix<U> &A);
     
     template <typename U> // Changed from T to U
-    friend vec<U> flatten(const Matrix<U> M);
+    friend vec<U> flatten(const Matrix<U> &M);
 
     template <typename U>
-    friend bool IsUppperTriangular(Matrix<U> &A);
+    friend bool IsUppperTriangular(const Matrix<U> &A);
 
 private:
     /// number of rows
@@ -173,7 +179,7 @@ public:
     vec();
     //vec() : arr1(nullptr), size(0) {}
     vec(const vec<T> &other);
-    vec& operator=(vec<T> &other);
+    vec& operator=(const vec<T> &other);
     //Assignment operator to set all elements to a single value
     vec& operator=(const T& value); 
     vec<T> operator+(const vec<T> &other) const;
@@ -182,13 +188,20 @@ public:
     vec<T> &operator/=(double scalar);
     vec<T> &operator += (const vec<T> &other);
     vec<T> operator/(double scalar) const;
-    vec<T> operator*(double scalar);
-    void display();
-    void display(std::string name);
+    // Trailing 'const' promises this method won't modify the vector.
+    // Even though it returns a new vector, the compiler only checks the signature-
+    // without 'const', calling (v * 2.0) on a 'const vec' will fail to compile.
+    vec<T> operator*(double scalar) const;
+    void display() const;
+    void display(const std::string &name) const;
     void set(double value);
     T& operator()(int n);
-    double norm();
-    int getSize();
+    // Two 'const's explaination:
+    // 1. Leading 'const T&': caller can only read the returned element (prevents v(0) = 5).
+    // 2. Trailing 'const': promises this method won't modify the vector, allowing v(0) on a 'const vec'.
+    const T& operator()(int n) const;
+    double norm() const;
+    int getSize() const;
     void clear();
     //void Scatter(double lc , double spwt);
     ~vec();
@@ -199,31 +212,31 @@ public:
 
     //-------friend function ----------------------------
     template <typename U> // Changed from T to U
-    friend vec<U> slice(vec<U> &v, int start, int end);
+    friend vec<U> slice(const vec<U> &v, int start, int end);
     
     template <typename U> // Changed from T to U
     friend class Matrix;
     
     template <typename U> // Changed from T to U
-    friend vec<U> cg(Matrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
+    friend vec<U> cg(const Matrix<U> &A, vec<U> &x, const vec<U> &b, int max_iteration, double tolerance);
 
     template<typename U>
-    friend vec<U> cg_sparse(SparseMatrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance); 
+    friend vec<U> cg_sparse(const SparseMatrix<U> &A, vec<U> &x, const vec<U> &b, int max_iteration, double tolerance); 
     
     template <typename U> // Changed from T to U
-    friend vec<U> pcg(Matrix<U> &A, vec<U> &x, vec<U> &b, int max_iteration, double tolerance);
+    friend vec<U> pcg(const Matrix<U> &A, vec<U> &x, const vec<U> &b, int max_iteration, double tolerance);
     
     template <typename U> // Changed from T to U
-    friend Matrix<U> unflatten(vec<U> v, int row, int col);
+    friend Matrix<U> unflatten(const vec<U> &v, int row, int col);
     
     template <typename U> // Changed from T to U
-    friend Matrix<U> unflatten(const vec<U> v);
+    friend Matrix<U> unflatten(const vec<U> &v);
 
     template<typename U>
     friend vec<U> gausselimination(Matrix<U> &A, vec<U> &b);
 
     template <typename U>
-    friend vec<U> spMVmul(SparseMatrix<T> &SM, vec<T> &x);
+    friend vec<U> spMVmul(const SparseMatrix<U> &SM, const vec<U> &x);
 
 
 
@@ -442,7 +455,7 @@ void Matrix<T>::input()
 }
 
 template <typename T>
-void Matrix<T>::display()
+void Matrix<T>::display() const
 {
     std::cout << std::fixed << std::setprecision(2);
     std::cout << "-------------Matrix display----------------" << std::endl;
@@ -459,7 +472,7 @@ void Matrix<T>::display()
 
 
 template <typename T>
-void Matrix<T>::display(std::string name)
+void Matrix<T>::display(const std::string &name) const
 {
     std::cout << std::fixed << std::setprecision(2);
     std::cout << "displaying matrix :"<<name<< std::endl;
@@ -488,6 +501,13 @@ inline T& Matrix<T>::operator()(int n, int m)
     //{
     //   throw std::out_of_range("Matrix subscript out of bounds");
     //}
+    return data[n * col + m];
+}
+
+
+template <typename T>
+inline const T& Matrix<T>::operator()(int n, int m) const
+{
     return data[n * col + m];
 }
 
@@ -547,7 +567,7 @@ vec<T>::vec( const vec<T> &other) : size(other.size)
 }
 
 template <typename T>
-vec<T>& vec<T>::operator=(vec<T> &other)
+vec<T>& vec<T>::operator=(const vec<T> &other)
 {
     if (this == &other)
     {
@@ -643,7 +663,7 @@ T vec<T>::operator*(const  vec<T> &other)const
 }
 
 template <typename T>
-vec<T> vec<T>::operator*(double scalar)
+vec<T> vec<T>::operator*(double scalar) const
 {
     vec result(size);
     for (int i = 0; i < size; i++)
@@ -679,7 +699,7 @@ vec<T> vec<T>::operator/(double scalar) const
 //----------------------------------------------------------------------
 
 template <typename T>
-void vec<T>::display()
+void vec<T>::display() const
 {
     std::cout << std::fixed << std::setprecision(2);
     std::cout << "-------------Vector display----------------" << std::endl;
@@ -694,7 +714,7 @@ void vec<T>::display()
 
 
 template <typename T>
-void vec<T>::display(std::string name)
+void vec<T>::display(const std::string &name) const
 {
     std::cout << std::fixed << std::setprecision(2);
  
@@ -725,14 +745,25 @@ T& vec<T>::operator()(int n)
     return arr1[n];
 }
 
+
 template <typename T>
-double vec<T>::norm()
+const T& vec<T>::operator()(int n) const
+{
+    if (n < 0 || n >= size)
+    {
+        throw std::out_of_range("Vector subscript out of bounds");
+    }
+    return arr1[n];
+}
+
+template <typename T>
+double vec<T>::norm() const
 {
     return std::sqrt((*this) * (*this));
 }
 
 template <typename T>
-int vec<T>::getSize()
+int vec<T>::getSize() const
 {
     return size;
 }

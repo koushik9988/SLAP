@@ -80,12 +80,12 @@ struct Triplet
 };
 
 template <typename T>
-SparseMatrix<T> CooToSparse(vec<Triplet<T>>& triplet_list,int nrow, int ncol)
+SparseMatrix<T> CooToSparse(const vec<Triplet<T>>& triplet_list,int nrow, int ncol)
 {  
     SparseMatrix<T> SM;
 
     int count = 0;
-    for(auto &t : triplet_list)
+    for(const auto &t : triplet_list)
     {
         count++;
     }
@@ -99,7 +99,7 @@ SparseMatrix<T> CooToSparse(vec<Triplet<T>>& triplet_list,int nrow, int ncol)
     SM.row_pointer = vec<int>(nrow+1);
 
     //int index = 0;
-    for(auto &t : triplet_list)
+    for(const auto &t : triplet_list)
     {
         //SM.nz_value(index) = t.value;
         //SM.column_idx(index) = t.col_idx;
@@ -132,7 +132,7 @@ SparseMatrix<T> CooToSparse(vec<Triplet<T>>& triplet_list,int nrow, int ncol)
 
 
 template <typename T>
-SparseMatrix<T> DenseToSparse(Matrix<T> &M)
+SparseMatrix<T> DenseToSparse(const Matrix<T> &M)
 {
     SparseMatrix<T> SM;
     
@@ -179,7 +179,7 @@ SparseMatrix<T> DenseToSparse(Matrix<T> &M)
 
 
 template <typename T>
-Matrix<T> SparseToDense(SparseMatrix<T> &SM)
+Matrix<T> SparseToDense(const SparseMatrix<T> &SM)
 {
     Matrix<T> M(SM.row, SM.col);
 
@@ -203,7 +203,7 @@ Matrix<T> SparseToDense(SparseMatrix<T> &SM)
 
 
 template <typename T>
-vec<T> spMVmul(SparseMatrix<T> &SM, vec<T> &x)
+vec<T> spMVmul(const SparseMatrix<T> &SM, const vec<T> &x)
 {
     vec<T> result(SM.row);
 
